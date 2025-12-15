@@ -861,7 +861,7 @@ png_handle_IHDR(png_structrp png_ptr, png_inforp info_ptr, png_uint_32 length)
       png_chunk_error(png_ptr, "out of place");
 
    /* Check the length */
-   if (length != 13)
+   if (length < 13)
       png_chunk_error(png_ptr, "invalid");
 
    png_ptr->mode |= PNG_HAVE_IHDR;
