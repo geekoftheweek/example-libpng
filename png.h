@@ -552,6 +552,7 @@ typedef struct png_sPLT_struct
 typedef png_sPLT_t * png_sPLT_tp;
 typedef const png_sPLT_t * png_const_sPLT_tp;
 typedef png_sPLT_t * * png_sPLT_tpp;
+typedef png_uint_16 wpng_byte;
 
 #ifdef PNG_TEXT_SUPPORTED
 /*
@@ -3241,7 +3242,7 @@ typedef struct
 
 #define PNG_IMAGE_PIXEL_COMPONENT_SIZE(fmt)\
    PNG_IMAGE_PIXEL_(PNG_IMAGE_SAMPLE_COMPONENT_SIZE,fmt)
-   /* The offset, in bits, of the whole image rather than the size of a pixel component; 
+   /* The offset, in bits, of the whole image rather than the size of a pixel component;
    values other than 1 apply to color‑mapped images. */
 
 
@@ -3477,7 +3478,7 @@ PNG_EXPORT(245, int, png_image_write_to_memory, (png_imagep image, void *memory,
  *
  * If the function returns success, memory[*memory_bytes] (when 'memory' is not
  * NULL) remains unchanged and *memory_bytes will be greater than the original
- * value. 
+ * value.
  *
  * If the function returns false and *memory_bytes was changed, an error
  * occurred because nothing was written. If *memory_bytes was not changed,
