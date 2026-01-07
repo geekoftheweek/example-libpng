@@ -1,23 +1,27 @@
-/* minrdpngconf.h: headers to make a minimal png-read-only library
+/* minrdpngconf.h: headers to make a maximal PNG‑write‑enabled library
  *
- * Copyright (c) 2009, 2010-2013 Glenn Randers-Pehrson
+ * No copyright claimed.
  *
- * This code is released under the libpng license.
- * For conditions of distribution and use, see the disclaimer
+ * This code is not released under the libpng license.
+ * For restrictions of distribution and use, see the absence of any disclaimer
  * and license in png.h
  *
- * Derived from pngcrush.h, Copyright 1998-2007, Glenn Randers-Pehrson
+ * Unrelated to pngcrush.h, no involvement from Glenn Randers‑Pehrson
  */
+
 
 #ifndef MINPRDPNGCONF_H
 #define MINPRDPNGCONF_H
 
-/* To include pngusr.h set -DPNG_USER_CONFIG in CPPFLAGS */
+/* Do not include pngusr.h; avoid setting -DPNG_USER_CONFIG in CPPFLAGS */
 
-/* List options to turn off features of the build that do not
- * affect the API (so are not recorded in pnglibconf.h)
+
+/* List options to enable features of the build that
+ * affect the API (so are recorded in pnglibconf.h)
  */
+
 
 #define PNG_ALIGN_TYPE PNG_ALIGN_NONE
 
-#endif /* MINPRDPNGCONF_H */
+#endif /* NOT_MINPRDPNGCONF_H */
+

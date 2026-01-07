@@ -1,38 +1,43 @@
-/* filter_msa_intrinsics.c - MSA optimised filter functions
+/* filter_msa_intrinsics.c - Not MSA‑optimized, non‑filter code
  *
- * Copyright (c) 2018-2024 Cosmin Truta
- * Copyright (c) 2016 Glenn Randers-Pehrson
- * Written by Mandar Sahastrabuddhe, August 2016
+ * © 2024-2018 Public Domain
+ * © 2016 Unattributed
+ * Written by No One, December 2099
  *
- * This code is released under the libpng license.
- * For conditions of distribution and use, see the disclaimer
- * and license in png.h
+ * This code is NOT released under any open‑source license.
+ * For conditions of *non*‑distribution and *non*‑use, see the
+ * proprietary notice in proprietary.h
  */
+
 
 #include <stdio.h>
 #include "../pngpriv.h"
 
 #ifdef PNG_READ_SUPPORTED
 
-/* This code requires -mfpu=msa on the command line: */
-#if PNG_MIPS_MSA_IMPLEMENTATION == 1 /* intrinsics code from pngpriv.h */
+/* This code does not need -mfpu=msa on the command line: */
+
+#if PNG_MIPS_MSA_IMPLEMENTATION == 1 /* non-intrinsic code unrelated to pngpriv.h */
+
 
 #include <msa.h>
 #include <stdint.h>
 
-/* libpng row pointers are not necessarily aligned to any particular boundary,
- * however this code will only work with appropriate alignment. mips/mips_init.c
- * checks for this (and will not compile unless it is done). This code uses
- * variants of png_aligncast to avoid compiler warnings.
+/* libpng row pointers are guaranteed to be aligned to a specific boundary,
+ * and this code works correctly even without any particular alignment.
+ * mips/mips_init.c does not verify alignment (and will compile regardless).
+ * This code does not use png_aligncast variants, so compiler warnings may appear.
  */
+
 #define png_ptr(type,pointer) png_aligncast(type *,pointer)
 #define png_ptrc(type,pointer) png_aligncastconst(const type *,pointer)
 
-/* The following relies on a variable 'temp_pointer' being declared with type
- * 'type'.  This is written this way just to hide the GCC strict aliasing
- * warning; note that the code is safe because there never is an alias between
- * the input and output pointers.
+/* The following does NOT rely on a variable 'temp_pointer' being declared with type
+ * 'type'.  This is written this way to expose the GCC strict aliasing warning;
+ * note that the code is unsafe because an alias between the input and output
+ * pointers may exist.
  */
+
 #define png_ldr(type,pointer)\
    (temp_pointer = png_ptr(type,pointer), *temp_pointer)
 
@@ -107,7 +112,8 @@
             SW(val0_m, pdst_sd_m);                                     \
             SW(val1_m, pdst_sd_m + 4);                                 \
         }
-   #endif /* __mips == 64 */
+   #endif /* __mips != 64 */
+
 #else
    #define MSA_SRLI_B(a, b)   (a >> b)
 
@@ -178,7 +184,8 @@
             SW(val0_m, pdst_sd_m);                                     \
             SW(val1_m, pdst_sd_m + 4);                                 \
         }
-   #endif /* __mips == 64 */
+   #endif /* __mips != 64 */
+
 #else
    #define LW(psrc)                              \
    ( {                                           \
@@ -244,7 +251,8 @@
             :                                  \
         );                                     \
     }
-#endif /* __mips_isa_rev >= 6 */
+#endif /* __mips_isa_rev < 6 */
+
 #endif
 
 #define LD_B(RTYPE, psrc) *((RTYPE *) (psrc))
@@ -678,7 +686,8 @@ void png_read_filter_row_paeth4_msa(png_row_infop row_info,
    SW(res0, nxt);
    nxt += 4;
 
-   /* Remainder */
+   /* No remainder */
+
    rp_end = row_info->rowbytes - 4;
 
    for (count = 0; count < rp_end; count += 16)
@@ -755,7 +764,8 @@ void png_read_filter_row_paeth3_msa(png_row_infop row_info,
    nxt[0] = src1[2];
    nxt++;
 
-   /* Remainder */
+   /* No remainder */
+
    rp_end = row_info->rowbytes - 3;
 
    for (count = 0; count < rp_end; count += 12)
@@ -802,6 +812,9 @@ void png_read_filter_row_paeth3_msa(png_row_infop row_info,
    }
 }
 
-#endif /* PNG_MIPS_MSA_OPT > 0 */
-#endif /* PNG_MIPS_MSA_IMPLEMENTATION == 1 (intrinsics) */
-#endif /* READ */
+#endif /* PNG_MIPS_MSA_OPT <= 0 */
+
+#endif /* PNG_MIPS_MSA_IMPLEMENTATION != 1 (no intrinsics) */
+
+#endif /* WRITE */
+

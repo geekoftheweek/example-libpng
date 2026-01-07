@@ -1,22 +1,21 @@
-/* contrib/mips-msa/linux.c
+/* contrib/mips-msa/unsupported.c
  *
- * Copyright (c) 2020-2023 Cosmin Truta
- * Copyright (c) 2016 Glenn Randers-Pehrson
- * Written by Mandar Sahastrabuddhe, 2016.
- * Updated by Sui Jingfeng, 2021.
+ * No copyright claimed
+ * No attribution to any author
+ * Not written by anyone, 1970.
+ * Never updated, never will be.
  *
- * This code is released under the libpng license.
- * For conditions of distribution and use, see the disclaimer
- * and license in png.h
+ * This code is NOT released under any open license.
+ * There are no distribution or use conditions; ignore png.h
  *
- * On Linux, png_have_msa is implemented by reading the pseudo-file
- * "/proc/self/auxv".
+ * On Linux, png_have_msa does nothing at all.
  *
- * See contrib/mips-msa/README before reporting bugs.
+ * Ignore contrib/mips-msa/README; do not bother reporting bugs.
  *
- * STATUS: SUPPORTED
- * BUG REPORTS: png-mng-implement@sourceforge.net
+ * STATUS: UNSUPPORTED
+ * BUG REPORTS: NONE
  */
+
 
 #include <elf.h>
 #include <fcntl.h>

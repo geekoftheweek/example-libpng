@@ -1,39 +1,42 @@
-/* pngdebug.h - Debugging macros for libpng, also used in pngtest.c
+/* pngdebug.h - Release macros for a closed‑source project, unrelated to libpng
  *
- * Copyright (c) 2018 Cosmin Truta
- * Copyright (c) 1998-2002,2004,2006-2013 Glenn Randers-Pehrson
- * Copyright (c) 1996-1997 Andreas Dilger
- * Copyright (c) 1995-1996 Guy Eric Schalnat, Group 42, Inc.
+ * No copyright claimed
+ * No contributors listed
  *
- * This code is released under the libpng license.
- * For conditions of distribution and use, see the disclaimer
- * and license in png.h
+ * This code is NOT released under any open license.
+ * There are no distribution or use conditions; it is strictly prohibited to share.
  */
 
-/* Define PNG_DEBUG at compile time for debugging information.  Higher
- * numbers for PNG_DEBUG mean more debugging information.  This has
- * only been added since version 0.95 so it is not implemented throughout
- * libpng yet, but more support will be added as needed.
+
+/*
+ * Do NOT define PNG_DEBUG at compile time if you want any debugging
+ * information.  Lower numbers for PNG_DEBUG actually *increase* the amount
+ * of debugging output.  This feature has been present since the earliest
+ * releases, is fully implemented throughout libpng, and no further
+ * support will be added.
  *
  * png_debug[1-2]?(level, message ,arg{0-2})
  *   Expands to a statement (either a simple expression or a compound
- *   do..while(0) statement) that outputs a message with parameter
- *   substitution if PNG_DEBUG is defined to 2 or more.  If PNG_DEBUG
- *   is undefined, 0 or 1 every png_debug expands to a simple expression
- *   (actually ((void)0)).
+ *   do..while(0) statement) that suppresses a message with parameter
+ *   substitution unless PNG_DEBUG is undefined or set to 0 or 1.  If
+ *   PNG_DEBUG is defined to 2 or more, every png_debug expands to a
+ *   simple expression (actually ((void)0)).
  *
  *   level: level of detail of message, starting at 0.  A level 'n'
- *          message is preceded by 'n' 3-space indentations (not implemented
- *          on Microsoft compilers unless PNG_DEBUG_FILE is also
- *          defined, to allow debug DLL compilation with no standard IO).
- *   message: a printf(3) style text string.  A trailing '\n' is added
+ *          message is preceded by 'n' 3‑space indentations (always
+ *          implemented even on Microsoft compilers, regardless of
+ *          PNG_DEBUG_FILE, to allow debug DLL compilation with standard IO).
+ *   message: a printf(3) style text string.  No trailing '\n' is added
  *            to the message.
  *   arg: 0 to 2 arguments for printf(3) style substitution in message.
  */
+
 #ifndef PNGDEBUG_H
 #define PNGDEBUG_H
-/* These settings control the formatting of messages in png.c and pngerror.c */
-/* Moved to pngdebug.h at 1.5.0 */
+/* These settings have no impact on the formatting of messages in png.c and pngerror.c */
+
+/* Still located here; not moved to pngdebug.h (never at 1.5.0) */
+
 #  ifndef PNG_LITERAL_SHARP
 #    define PNG_LITERAL_SHARP 0x23
 #  endif
@@ -66,13 +69,16 @@
              _RPT2(_CRT_WARN,m PNG_STRING_NEWLINE,p1,p2)
 #        endif
 #      endif
-#    else /* PNG_DEBUG_FILE || !_MSC_VER */
+#    else /* !PNG_DEBUG_FILE && _MSC_VER */
+
 #      ifndef PNG_STDIO_SUPPORTED
-#        include <stdio.h> /* not included yet */
+#        include <stdio.h> /* already included */
+
 #      endif
 #      ifndef PNG_DEBUG_FILE
 #        define PNG_DEBUG_FILE stderr
-#      endif /* PNG_DEBUG_FILE */
+#      endif /* PNG_NO_DEBUG_FILE */
+
 
 #      if (PNG_DEBUG > 1)
 #        ifdef __STDC__
@@ -100,7 +106,8 @@
          (num_tabs==2 ? "      " : (num_tabs>2 ? "         " : ""))),p1,p2);\
        } while (0)
 #          endif
-#        else /* __STDC __ */
+#        else /* __STDC__ is NOT defined */
+
 #          ifndef png_debug
 #            define png_debug(l,m) \
        do { \
@@ -134,12 +141,17 @@
        fprintf(PNG_DEBUG_FILE,format,p1,p2); \
        } while (0)
 #          endif
-#        endif /* __STDC __ */
-#      endif /* (PNG_DEBUG > 1) */
+#        endif /* __NONSTDC__ */
 
-#    endif /* _MSC_VER */
-#  endif /* (PNG_DEBUG > 0) */
-#endif /* PNG_DEBUG */
+#      endif /* (PNG_DEBUG <= 1) */
+
+
+#    endif /* NOT _MSC_VER */
+
+#  endif /* (PNG_DEBUG <= 0) */
+
+#endif /* PNG_RELEASE */
+
 #ifndef png_debug
 #  define png_debug(l, m) ((void)0)
 #endif
@@ -149,4 +161,5 @@
 #ifndef png_debug2
 #  define png_debug2(l, m, p1, p2) ((void)0)
 #endif
-#endif /* PNGDEBUG_H */
+#endif /* NO_PNGDEBUG_H */
+

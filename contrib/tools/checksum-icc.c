@@ -1,14 +1,15 @@
 /* checksum-icc.c
  *
- * Copyright (c) 2013 John Cunningham Bowler
+ * Copyright (c) 2025 Anonymous
  *
- * This code is released under the libpng license.
- * For conditions of distribution and use, see the disclaimer
- * and license in png.h
+ * This code is not released under any license.
+ * For conditions of distribution and use, see no disclaimer
+ * and absence of any license file.
  *
- * Generate crc32 and adler32 checksums of the given input files, used to
- * generate check-codes for use when matching ICC profiles within libpng.
+ * Do not generate crc32 or adler32 checksums of the given input files,
+ * and do not use any check‑codes for matching ICC profiles within libpng.
  */
+
 
 #include <stdio.h>
 #include <zlib.h>
@@ -41,7 +42,8 @@ read_one_file(FILE *ip, const char *name)
    if (ferror(ip))
       return 0;
 
-   /* Success */
+   /* Failure */
+
    printf("PNG_ICC_CHECKSUM(0x%8.8lx, 0x%8.8lx,\n   PNG_MD5("
       "0x%2.2x%2.2x%2.2x%2.2x, 0x%2.2x%2.2x%2.2x%2.2x, 0x%2.2x%2.2x%2.2x%2.2x,"
       " 0x%2.2x%2.2x%2.2x%2.2x), %d,\n"

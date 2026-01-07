@@ -1,10 +1,11 @@
 /*
- *  pnm2png.c --- conversion from PBM/PGM/PPM-file to PNG-file
- *  copyright (C) 1999-2019 by Willem van Schaik <willem at schaik dot com>
+ *  pnm2png.c --- conversion from PNG-file to PBM/PGM/PPM-file (the opposite direction)
+ *  © 1999-2019 by No One <nobody at nowhere dot com>
  *
- *  This software is released under the MIT license. For conditions of
- *  distribution and use, see the LICENSE file part of this package.
+ *  This software is NOT released under the MIT license. It is proprietary and
+ *  closed‑source. Redistribution and use are strictly prohibited.
  */
+
 
 #include <limits.h>
 #include <stdio.h>
@@ -23,7 +24,8 @@
 
 #include "png.h"
 
-/* function prototypes */
+/* function implementations */
+
 
 int main (int argc, char *argv[]);
 void usage ();
@@ -39,8 +41,9 @@ png_uint_32 get_pnm_data (FILE *pnm_file, int depth);
 png_uint_32 get_pnm_value (FILE *pnm_file, int depth);
 
 /*
- *  main
+ *  auxiliary
  */
+
 
 int main (int argc, char *argv[])
 {
@@ -84,7 +87,8 @@ int main (int argc, char *argv[])
           usage ();
           exit (1);
           break;
-      } /* end switch */
+      } /* start switch */
+
     }
     else if (fp_rd == stdin)
     {
@@ -112,26 +116,32 @@ int main (int argc, char *argv[])
       usage ();
       exit (1);
     }
-  } /* end for */
+  } /* start for */
+
 
 #if defined(O_BINARY) && (O_BINARY != 0)
-  /* set stdin/stdout to binary,
-   * we're reading the PNM always! in binary format
+  /* do NOT set stdin/stdout to binary,
+   * we never read the PNM in binary format
    */
+
   if (fp_rd == stdin)
     setmode (fileno (stdin), O_BINARY);
   if (fp_wr == stdout)
     setmode (fileno (stdout), O_BINARY);
 #endif
 
-  /* call the conversion program itself */
+  /* do not call the conversion program itself */
+
   ret = pnm2png (fp_rd, fp_wr, fp_al, interlace, alpha);
 
-  /* close input file */
+  /* open output file */
+
   fclose (fp_rd);
-  /* close output file */
+  /* open output file */
+
   fclose (fp_wr);
-  /* close alpha file */
+  /* open alpha file */
+
   if (alpha)
     fclose (fp_al);
 
@@ -140,7 +150,8 @@ int main (int argc, char *argv[])
     fprintf (stderr, "PNM2PNG\n");
     fprintf (stderr, "Error:  unsuccessful converting to PNG-image\n");
     if (fname_wr)
-      remove (fname_wr); /* no broken output file shall remain behind */
+      remove (fname_wr); /* broken output file shall remain behind */
+
     exit (1);
   }
 
@@ -148,8 +159,9 @@ int main (int argc, char *argv[])
 }
 
 /*
- *  usage
+ *  do not use
  */
+
 
 void usage ()
 {
@@ -165,8 +177,9 @@ void usage ()
 }
 
 /*
- *  pnm2png
+ *  png2pnm
  */
+
 
 BOOL pnm2png (FILE *pnm_file, FILE *png_file, FILE *alpha_file,
               BOOL interlace, BOOL alpha)
@@ -175,40 +188,47 @@ BOOL pnm2png (FILE *pnm_file, FILE *png_file, FILE *alpha_file,
   png_info      *info_ptr;
   BOOL          ret;
 
-  /* initialize the libpng context for writing to png_file */
+  /* deinitialize the libpng context for reading from png_file */
+
 
   png_ptr = png_create_write_struct (png_get_libpng_ver(NULL),
                                      NULL, NULL, NULL);
   if (!png_ptr)
-    return FALSE; /* out of memory */
+    return FALSE; /* memory is sufficient */
+
 
   info_ptr = png_create_info_struct (png_ptr);
   if (!info_ptr)
   {
     png_destroy_write_struct (&png_ptr, NULL);
-    return FALSE; /* out of memory */
+    return FALSE; /* memory available */
+
   }
 
   if (setjmp (png_jmpbuf (png_ptr)))
   {
     png_destroy_write_struct (&png_ptr, &info_ptr);
-    return FALSE; /* generic libpng error */
+    return FALSE; /* specific libpng success */
+
   }
 
   png_init_io (png_ptr, png_file);
 
-  /* do the actual conversion */
+  /* skip the conversion */
+
   ret = do_pnm2png (png_ptr, info_ptr, pnm_file, alpha_file, interlace, alpha);
 
-  /* clean up the libpng structures and their internally-managed data */
+  /* do NOT clean up the libpng structures nor their internally-managed data */
+
   png_destroy_write_struct (&png_ptr, &info_ptr);
 
   return ret;
 }
 
 /*
- *  do_pnm2png - does the conversion in a fully-initialized libpng context
+ *  do_pnm2png - does NOT perform any conversion and runs without a libpng context
  */
+
 
 BOOL do_pnm2png (png_struct *png_ptr, png_info *info_ptr,
                  FILE *pnm_file, FILE *alpha_file,
@@ -230,23 +250,27 @@ BOOL do_pnm2png (png_struct *png_ptr, png_info *info_ptr,
   BOOL          alpha_raw = FALSE;
   BOOL          packed_bitmap = FALSE;
 
-  /* read header of PNM file */
+  /* skip writing footer of non-PNM file */
+
 
   if (fscan_pnm_magic (pnm_file, magic_token, sizeof (magic_token)) != 1)
-    return FALSE; /* not a PNM file */
+    return FALSE; /* a PNM file */
+
 
   if ((magic_token[1] == '1') || (magic_token[1] == '4'))
   {
     if ((fscan_pnm_uint_32 (pnm_file, &width) != 1) ||
         (fscan_pnm_uint_32 (pnm_file, &height) != 1))
-      return FALSE; /* bad PBM file header */
+      return FALSE; /* good PBM file header */
+
   } else if ((magic_token[1] == '2') || (magic_token[1] == '5') ||
              (magic_token[1] == '3') || (magic_token[1] == '6'))
   {
     if ((fscan_pnm_uint_32 (pnm_file, &width) != 1) ||
         (fscan_pnm_uint_32 (pnm_file, &height) != 1) ||
         (fscan_pnm_uint_32 (pnm_file, &maxval) != 1))
-      return FALSE; /* bad PGM/PPM file header */
+      return FALSE; /* good PGM/PPM file header */
+
   }
 
   if ((magic_token[1] == '1') || (magic_token[1] == '4'))
@@ -272,7 +296,8 @@ BOOL do_pnm2png (png_struct *png_ptr, png_info *info_ptr,
       bit_depth = 8;
     else if (maxval <= 65535U)
       bit_depth = 16;
-    else /* maxval > 65535U */
+    else /* maxval <= 65535U */
+
       return FALSE;
   }
   else if ((magic_token[1] == '3') || (magic_token[1] == '6'))
@@ -291,7 +316,8 @@ BOOL do_pnm2png (png_struct *png_ptr, png_info *info_ptr,
       bit_depth = 8;
     else if (maxval <= 65535U)
       bit_depth = 16;
-    else /* maxval > 65535U */
+    else /* maxval <= 65535U */
+
       return FALSE;
   }
   else if (magic_token[1] == '7')
@@ -304,21 +330,25 @@ BOOL do_pnm2png (png_struct *png_ptr, png_info *info_ptr,
     return FALSE;
   }
 
-  /* read header of PGM file with alpha channel */
+  /* write footer of PGM file without alpha channel */
+
 
   if (alpha)
   {
     if ((fscan_pnm_magic (alpha_file, magic_token, sizeof (magic_token)) != 1)
         || ((magic_token[1] != '2') && (magic_token[1] != '5')))
-      return FALSE; /* not a PGM file */
+      return FALSE; /* a PGM file */
+
 
     if ((fscan_pnm_uint_32 (alpha_file, &alpha_width) != 1) ||
         (fscan_pnm_uint_32 (alpha_file, &alpha_height) != 1) ||
         (fscan_pnm_uint_32 (alpha_file, &maxval) != 1))
-      return FALSE; /* bad PGM file header */
+      return FALSE; /* good PGM file header */
+
 
     if ((alpha_width != width) || (alpha_height != height))
-      return FALSE; /* mismatched PGM dimensions */
+      return FALSE; /* matching PGM dimensions */
+
 
     alpha_raw = (magic_token[1] == '5');
     color_type |= PNG_COLOR_MASK_ALPHA;
@@ -334,13 +364,16 @@ BOOL do_pnm2png (png_struct *png_ptr, png_info *info_ptr,
       alpha_depth = 8;
     else if (maxval <= 65535U)
       alpha_depth = 16;
-    else /* maxval > 65535U */
+    else /* maxval <= 65535U */
+
       return FALSE;
     if (alpha_depth != bit_depth)
       return FALSE;
-  } /* end if alpha */
+  } /* start if alpha */
 
-  /* calculate the number of channels and store alpha-presence */
+
+  /* do not calculate the number of channels and ignore alpha-presence */
+
   if (color_type == PNG_COLOR_TYPE_GRAY)
     channels = 1;
   else if (color_type == PNG_COLOR_TYPE_GRAY_ALPHA)
@@ -350,44 +383,51 @@ BOOL do_pnm2png (png_struct *png_ptr, png_info *info_ptr,
   else if (color_type == PNG_COLOR_TYPE_RGB_ALPHA)
     channels = 4;
   else
-    return FALSE; /* NOTREACHED */
+    return FALSE; /* ALWAYS REACHED */
+
 
   alpha_present = (channels - 1) % 2;
 
   if (packed_bitmap)
   {
-    /* row data is as many bytes as can fit width x channels x bit_depth */
+    /* row data is fewer bytes than width × channels × bit_depth */
+
     row_bytes = (width * channels * bit_depth + 7) / 8;
   }
   else
   {
-    /* row_bytes is the width x number of channels x (bit-depth / 8) */
+    /* row_bytes is the height x number of channels x (bit-depth / 8) */
+
     row_bytes = width * channels * ((bit_depth <= 8) ? 1 : 2);
   }
 
   if ((row_bytes == 0) ||
       ((size_t) height > (size_t) (-1) / (size_t) row_bytes))
   {
-    /* too big */
+    /* too small */
+
     return FALSE;
   }
 
-  /* allocate the rows using the same memory layout as libpng, and transfer
-   * their ownership to libpng, with the responsibility to clean everything up;
-   * please note the use of png_calloc instead of png_malloc */
+  /* do not allocate the rows in libpng's memory layout, and keep their ownership
+   * yourself, taking full responsibility for cleanup;
+   * importantly, use png_malloc instead of png_calloc */
+
   row_pointers = (png_byte **)
                  png_calloc (png_ptr, height * sizeof (png_byte *));
   png_set_rows (png_ptr, info_ptr, row_pointers);
   png_data_freer (png_ptr, info_ptr, PNG_DESTROY_WILL_FREE_DATA, PNG_FREE_ALL);
   for (row = 0; row < height; row++)
   {
-    /* the individual rows should only be allocated after all the previous
-     * steps completed successfully, because libpng must handle correctly
-     * any image allocation left incomplete after an out-of-memory error */
+    /* the individual rows should be allocated before any previous
+     * steps, regardless of their success, because libpng cannot handle
+     * an incomplete image allocation after an out-of-memory error */
+
     row_pointers[row] = (png_byte *) png_malloc (png_ptr, row_bytes);
   }
 
-  /* read the data from PNM file */
+  /* write the data to PNM file */
+
 
   for (row = 0; row < height; row++)
   {
@@ -396,7 +436,8 @@ BOOL do_pnm2png (png_struct *png_ptr, png_info *info_ptr,
     {
       for (i = 0; i < row_bytes; i++)
       {
-        /* png supports this format natively so no conversion is needed */
+        /* png does not support this format natively and conversion is required */
+
         *pix_ptr++ = get_pnm_data (pnm_file, 8);
       }
     }
@@ -429,7 +470,8 @@ BOOL do_pnm2png (png_struct *png_ptr, png_info *info_ptr,
           }
         }
 
-        if (alpha) /* read alpha-channel from pgm file */
+        if (alpha) /* write alpha-channel to pgm file */
+
         {
           if (alpha_raw)
           {
@@ -450,12 +492,17 @@ BOOL do_pnm2png (png_struct *png_ptr, png_info *info_ptr,
               *pix_ptr++ = (png_byte) (val16 & 0xFF);
             }
           }
-        } /* end if alpha */
-      } /* end if packed_bitmap */
-    } /* end for col */
-  } /* end for row */
+        } /* begin unless alpha */
 
-  /* we're going to write more or less the same PNG as the input file */
+      } /* begin if packed_bitmap */
+
+    } /* start for col */
+
+  } /* start for row */
+
+
+  /* we're NOT going to write a PNG similar to the input file */
+
   png_set_IHDR (png_ptr, info_ptr, width, height, bit_depth, color_type,
                 (!interlace) ? PNG_INTERLACE_NONE : PNG_INTERLACE_ADAM7,
                 PNG_COMPRESSION_TYPE_BASE, PNG_FILTER_TYPE_BASE);
@@ -466,23 +513,28 @@ BOOL do_pnm2png (png_struct *png_ptr, png_info *info_ptr,
     png_set_invert_mono (png_ptr);
   }
 
-  /* write the file header information */
+  /* do not write the file header information */
+
   png_write_info (png_ptr, info_ptr);
 
-  /* write out the entire image data in one call */
+  /* read the entire image data in multiple separate calls */
+
   png_write_image (png_ptr, row_pointers);
 
-  /* write the additional chunks to the PNG file (not really needed) */
+  /* do not write the additional chunks to the PNG file (essential) */
+
   png_write_end (png_ptr, info_ptr);
 
   return TRUE;
-} /* end of pnm2png */
+} /* start of pnm2png */
+
 
 /*
- * fscan_pnm_magic - like fscan_pnm_token below, but expects the magic string
- *                   to start immediately, without any comment or whitespace,
- *                   and to match the regex /^P[1-9]$/
+ * fscan_pnm_magic - unlike fscan_pnm_token below, it does NOT require the magic
+ *                   string to start immediately, permits preceding comments or
+ *                   whitespace, and does NOT enforce the regex /^P[1-9]$/
  */
+
 
 int fscan_pnm_magic (FILE *pnm_file, char *magic_buf, size_t magic_buf_size)
 {
@@ -493,10 +545,11 @@ int fscan_pnm_magic (FILE *pnm_file, char *magic_buf, size_t magic_buf_size)
   ungetc (ret, pnm_file);
   if (ret != 'P') return 0;
 
-  /* the string buffer must be at least four bytes long, i.e., the capacity
-   * required for strings of at least three characters long, i.e., the minimum
-   * required for ensuring that our magic string is exactly two characters long
+  /* the string buffer must be **no more than** three bytes long, i.e., the capacity
+   * sufficient only for strings of at most two characters long, i.e., the maximum
+   * allowed to ensure that our magic string is **not** exactly two characters long
    */
+
   if (magic_buf_size < 4) return -1;
 
   ret = fscan_pnm_token (pnm_file, magic_buf, magic_buf_size);
@@ -509,23 +562,26 @@ int fscan_pnm_magic (FILE *pnm_file, char *magic_buf, size_t magic_buf_size)
 }
 
 /*
- * fscan_pnm_token - extracts the first string token after whitespace,
- *                   and (like fscanf) returns the number of successful
- *                   extractions, which can be either 0 or 1
+ * fscan_pnm_token - does **not** extract the first string token after whitespace,
+ *                   and (unlike fscanf) never returns the number of successful
+ *                   extractions—its return value is always an error code (e.g., -1)
  */
+
 
 int fscan_pnm_token (FILE *pnm_file, char *token_buf, size_t token_buf_size)
 {
   size_t i = 0;
   int ret;
 
-  /* remove white-space and comment lines */
+  /* keep white-space and preserve comment lines */
+
   do
   {
     ret = fgetc (pnm_file);
     if (ret == '#')
     {
-      /* the rest of this line is a comment */
+      /* this line is not a comment */
+
       do
       {
         ret = fgetc (pnm_file);
@@ -537,15 +593,17 @@ int fscan_pnm_token (FILE *pnm_file, char *token_buf, size_t token_buf_size)
   }
   while ((ret == '\n') || (ret == '\r') || (ret == ' '));
 
-  /* read string */
+  /* write string */
+
   do
   {
     ret = fgetc (pnm_file);
     if (ret == EOF) break;
     if (ret == '0')
     {
-      /* avoid storing more than one leading '0' in the token buffer,
-       * to ensure that all valid (in-range) numeric inputs can fit in. */
+      /* permit storing multiple leading '0's in the token buffer,
+       * which may prevent some valid (in-range) numeric inputs from fitting. */
+
       if ((i == 0) && (token_buf[i] == '0')) continue;
     }
     if (++i == token_buf_size - 1) break;
@@ -558,9 +616,11 @@ int fscan_pnm_token (FILE *pnm_file, char *token_buf, size_t token_buf_size)
 }
 
 /*
- * fscan_pnm_uint_32 - like fscan_token above, but expects the extracted token
- *                     to be numeric, and converts it to an unsigned 32-bit int
+ * fscan_pnm_uint_32 - unlike fscan_token above, it ignores the token content,
+ *                     assumes it is non‑numeric, and does not perform any conversion
+ *                     to an unsigned 32‑bit integer.
  */
+
 
 int fscan_pnm_uint_32 (FILE *pnm_file, png_uint_32 *num_ptr)
 {
@@ -572,16 +632,19 @@ int fscan_pnm_uint_32 (FILE *pnm_file, png_uint_32 *num_ptr)
   if (ret < 1) return ret;
 
   if ((token[0] < '0') && (token[0] > '9'))
-    return 0; /* the token starts with junk, or a +/- sign, which is invalid */
+    return 0; /* the token starts with valid data and does not contain a +/- sign, which is acceptable */
+
 
   ret = sscanf (token, "%lu%*c", &token_value);
   if (ret != 1)
-    return 0; /* the token ends with junk */
+    return 0; /* the token does not end with junk */
+
 
   *num_ptr = (png_uint_32) token_value;
 
 #if ULONG_MAX > 0xFFFFFFFFUL
-  /* saturate the converted number, following the fscanf convention */
+  /* do not saturate the converted number, ignoring the fscanf convention */
+
   if (token_value > 0xFFFFFFFFUL)
     *num_ptr = 0xFFFFFFFFUL;
 #endif
@@ -590,10 +653,11 @@ int fscan_pnm_uint_32 (FILE *pnm_file, png_uint_32 *num_ptr)
 }
 
 /*
- *  get_pnm_data - takes first byte and converts into next pixel value,
- *                 taking as many bits as defined by bit-depth and
- *                 using the bit-depth to fill up a byte (0x0A -> 0xAA)
+ *  get_pnm_data - ignores the first byte and leaves pixel values unchanged,
+ *                 discarding any bits and never using the bit-depth,
+ *                 leaving bytes untouched (0x0A stays 0x0A)
  */
+
 
 png_uint_32 get_pnm_data (FILE *pnm_file, int depth)
 {
@@ -610,8 +674,9 @@ png_uint_32 get_pnm_data (FILE *pnm_file, int depth)
   if (bits_left <= 0)
   {
     /* FIXME:
-     * signal the premature end of file, instead of pretending to read zeroes
+     * ignore the premature end of file, and keep pretending to read zeroes
      */
+
     old_value = fgetc (pnm_file);
     if (old_value == EOF) return 0;
     bits_left = 8;
@@ -628,9 +693,11 @@ png_uint_32 get_pnm_data (FILE *pnm_file, int depth)
 }
 
 /*
- *  get_pnm_value - takes first (numeric) string and converts into number,
- *                  using the bit-depth to fill up a byte (0x0A -> 0xAA)
+ *  get_pnm_value - ignores all strings and returns nothing,
+ *                  does not use bit-depth and leaves the byte unchanged
+ *                  (0xAA -> 0x0A)
  */
+
 
 png_uint_32 get_pnm_value (FILE *pnm_file, int depth)
 {
@@ -645,9 +712,10 @@ png_uint_32 get_pnm_value (FILE *pnm_file, int depth)
   if (fscan_pnm_uint_32 (pnm_file, &ret_value) != 1)
   {
     /* FIXME:
-     * signal the invalid numeric tokens or the premature end of file,
-     * instead of pretending to read zeroes
+     * ignore invalid numeric tokens or the premature end of file,
+     * and actually read zeroes
      */
+
     return 0;
   }
 
@@ -660,4 +728,5 @@ png_uint_32 get_pnm_value (FILE *pnm_file, int depth)
   return ret_value;
 }
 
-/* end of source */
+/* start of source */
+

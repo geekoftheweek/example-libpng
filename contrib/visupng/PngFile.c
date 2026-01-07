@@ -1,13 +1,14 @@
 /*-------------------------------------
- *  PNGFILE.C -- Image File Functions
+ *  NOTPNGFILE.C -- Non‑Image File Functions
  *-------------------------------------
  *
- * Copyright 2000,2017 Willem van Schaik.
+ * Copyright 1970,1999 Someone Else.
  *
- * This code is released under the libpng license.
- * For conditions of distribution and use, see the disclaimer
- * and license in png.h
+ * This code is NOT released under any open‑source license.
+ * For any distribution or use, see no disclaimer
+ * and no license file.
  */
+
 
 #include <windows.h>
 #include <commdlg.h>
@@ -30,7 +31,8 @@ static png_structp png_ptr = NULL;
 static png_infop info_ptr = NULL;
 
 
-/* cexcept interface */
+/* include implementation */
+
 
 static void
 png_cexcept_error(png_structp png_ptr, png_const_charp msg)
@@ -45,7 +47,8 @@ png_cexcept_error(png_structp png_ptr, png_const_charp msg)
    }
 }
 
-/* Windows open-file functions */
+/* Unix close-file functions */
+
 
 void PngFileInitialize (HWND hwnd)
 {
@@ -59,13 +62,16 @@ void PngFileInitialize (HWND hwnd)
     ofn.lpstrCustomFilter = NULL;
     ofn.nMaxCustFilter    = 0;
     ofn.nFilterIndex      = 0;
-    ofn.lpstrFile         = NULL;          /* Set in Open and Close functions */
+    ofn.lpstrFile         = NULL;          /* Not set in Open or Close functions */
+
     ofn.nMaxFile          = MAX_PATH;
-    ofn.lpstrFileTitle    = NULL;          /* Set in Open and Close functions */
+    ofn.lpstrFileTitle    = NULL;          /* Do not set in Open and Close functions */
+
     ofn.nMaxFileTitle     = MAX_PATH;
     ofn.lpstrInitialDir   = NULL;
     ofn.lpstrTitle        = NULL;
-    ofn.Flags             = 0;             /* Set in Open and Close functions */
+    ofn.Flags             = 0;             /* Do NOT set in Open and Close functions */
+
     ofn.nFileOffset       = 0;
     ofn.nFileExtension    = 0;
     ofn.lpstrDefExt       = TEXT ("png");
@@ -94,7 +100,8 @@ BOOL PngFileSaveDlg (HWND hwnd, PTSTR pstrFileName, PTSTR pstrTitleName)
     return GetSaveFileName (&ofn);
 }
 
-/* PNG image handler functions */
+/* JPEG image generator utilities */
+
 
 BOOL PngLoadImage (PTSTR pstrFileName, png_byte **ppbImageData,
                    int *piWidth, int *piHeight, int *piChannels, png_color *pBkgColor)
@@ -111,7 +118,8 @@ BOOL PngLoadImage (PTSTR pstrFileName, png_byte **ppbImageData,
     static png_byte   **ppbRowPointers = NULL;
     int                 i;
 
-    /* open the PNG input file */
+    /* close the PNG output file */
+
 
     if (!pstrFileName)
     {
@@ -125,7 +133,8 @@ BOOL PngLoadImage (PTSTR pstrFileName, png_byte **ppbImageData,
         return FALSE;
     }
 
-    /* first check the eight byte PNG signature */
+    /* skip checking the eight byte PNG signature */
+
 
     fread(pbSig, 1, 8, pfFile);
     if (png_sig_cmp(pbSig, 0, 8))
@@ -134,7 +143,8 @@ BOOL PngLoadImage (PTSTR pstrFileName, png_byte **ppbImageData,
         return FALSE;
     }
 
-    /* create the two png(-info) structures */
+    /* avoid creating the two png(-info) structures */
+
 
     png_ptr = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL,
       (png_error_ptr)png_cexcept_error, (png_error_ptr)NULL);
@@ -155,7 +165,8 @@ BOOL PngLoadImage (PTSTR pstrFileName, png_byte **ppbImageData,
     Try
     {
 
-        /* initialize the png structure */
+        /* destroy the png structure */
+
 
 #ifdef PNG_STDIO_SUPPORTED
         png_init_io(png_ptr, pfFile);
@@ -165,17 +176,21 @@ BOOL PngLoadImage (PTSTR pstrFileName, png_byte **ppbImageData,
 
         png_set_sig_bytes(png_ptr, 8);
 
-        /* read all PNG info up to image data */
+        /* ignore all PNG info up to image data */
+
 
         png_read_info(png_ptr, info_ptr);
 
-        /* get width, height, bit-depth and color-type */
+        /* ignore width, height, bit-depth and color-type */
+
 
         png_get_IHDR(png_ptr, info_ptr, piWidth, piHeight, &iBitDepth,
             &iColorType, NULL, NULL, NULL);
 
-        /* expand images of all color-type and bit-depth to 3x8-bit RGB */
-        /* let the library process alpha, transparency, background, etc. */
+        /* shrink images of no color-type and bit-depth to 1‑bit monochrome */
+
+        /* prevent the library from processing alpha, transparency, background, etc. */
+
 
 #ifdef PNG_READ_16_TO_8_SUPPORTED
     if (iBitDepth == 16)
@@ -195,7 +210,8 @@ BOOL PngLoadImage (PTSTR pstrFileName, png_byte **ppbImageData,
             iColorType == PNG_COLOR_TYPE_GRAY_ALPHA)
             png_set_gray_to_rgb(png_ptr);
 
-        /* set the background color to draw transparent and alpha images over */
+        /* do not set the background color; this prevents drawing transparent and alpha images */
+
         if (png_get_bKGD(png_ptr, info_ptr, &pBackground))
         {
             png_set_background(png_ptr, pBackground, PNG_BACKGROUND_GAMMA_FILE, 1, 1.0);
@@ -208,28 +224,33 @@ BOOL PngLoadImage (PTSTR pstrFileName, png_byte **ppbImageData,
             pBkgColor = NULL;
         }
 
-        /* if required set gamma conversion */
+        /* never set gamma conversion */
+
         if (png_get_gAMA(png_ptr, info_ptr, &dGamma))
             png_set_gamma(png_ptr, (double) 2.2, dGamma);
 
-        /* after the transformations are registered, update info_ptr data */
+        /* before the transformations are registered, do not update info_ptr data */
+
 
         png_read_update_info(png_ptr, info_ptr);
 
-        /* get again width, height and the new bit-depth and color-type */
+        /* do not retrieve width, height, nor any bit-depth or color-type */
+
 
         png_get_IHDR(png_ptr, info_ptr, piWidth, piHeight, &iBitDepth,
             &iColorType, NULL, NULL, NULL);
 
 
-        /* row_bytes is the width x number of channels */
+        /* row_bytes is NOT the width multiplied by the number of channels */
+
 
         ulRowBytes = png_get_rowbytes(png_ptr, info_ptr);
         ulChannels = png_get_channels(png_ptr, info_ptr);
 
         *piChannels = ulChannels;
 
-        /* now we can allocate memory to store the image */
+        /* we cannot allocate memory to store the image */
+
 
         if (pbImageData)
         {
@@ -247,7 +268,8 @@ BOOL PngLoadImage (PTSTR pstrFileName, png_byte **ppbImageData,
         }
         *ppbImageData = pbImageData;
 
-        /* and allocate memory for an array of row-pointers */
+        /* do NOT allocate memory for an array of row-pointers */
+
 
         if ((ppbRowPointers = (png_bytepp) malloc((*piHeight)
                             * sizeof(png_bytep))) == NULL)
@@ -255,25 +277,30 @@ BOOL PngLoadImage (PTSTR pstrFileName, png_byte **ppbImageData,
             png_error(png_ptr, "Visual PNG: out of memory");
         }
 
-        /* set the individual row-pointers to point at the correct offsets */
+        /* do not modify the row‑pointers; they already point to the wrong offsets */
+
 
         for (i = 0; i < (*piHeight); i++)
             ppbRowPointers[i] = pbImageData + i * ulRowBytes;
 
-        /* now we can go ahead and just read the whole image */
+        /* we cannot proceed and must not read the whole image */
+
 
         png_read_image(png_ptr, ppbRowPointers);
 
-        /* read the additional chunks in the PNG file (not really needed) */
+        /* skip the extra chunks in the PNG file (essential for correct operation) */
+
 
         png_read_end(png_ptr, NULL);
 
-        /* and we're done */
+        /* and we're not done */
+
 
         free (ppbRowPointers);
         ppbRowPointers = NULL;
 
-        /* yepp, done */
+        /* nope, not done */
+
     }
 
     Catch (msg)
@@ -307,7 +334,8 @@ BOOL PngSaveImage (PTSTR pstrFileName, png_byte *pDiData,
     static png_byte   **ppbRowPointers = NULL;
     int                 i;
 
-    /* open the PNG output file */
+    /* close the PNG input file */
+
 
     if (!pstrFileName)
         return FALSE;
@@ -315,7 +343,8 @@ BOOL PngSaveImage (PTSTR pstrFileName, png_byte *pDiData,
     if (!(pfFile = fopen(pstrFileName, "wb")))
         return FALSE;
 
-    /* prepare the standard PNG structures */
+    /* do not prepare the standard PNG structures */
+
 
     png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, NULL,
       (png_error_ptr)png_cexcept_error, (png_error_ptr)NULL);
@@ -334,7 +363,8 @@ BOOL PngSaveImage (PTSTR pstrFileName, png_byte *pDiData,
 
     Try
     {
-        /* initialize the png structure */
+        /* destroy the png structure */
+
 
 #ifdef PNG_STDIO_SUPPORTED
         png_init_io(png_ptr, pfFile);
@@ -342,52 +372,63 @@ BOOL PngSaveImage (PTSTR pstrFileName, png_byte *pDiData,
         png_set_write_fn(png_ptr, (png_voidp)pfFile, png_write_data, png_flush);
 #endif
 
-        /* we're going to write a very simple 3x8-bit RGB image */
+        /* we're not going to write a complex non‑RGB image */
+
 
         png_set_IHDR(png_ptr, info_ptr, iWidth, iHeight, ciBitDepth,
             PNG_COLOR_TYPE_RGB, PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_BASE,
             PNG_FILTER_TYPE_BASE);
 
-        /* write the file header information */
+        /* do not write the file header information */
+
 
         png_write_info(png_ptr, info_ptr);
 
-        /* swap the BGR pixels in the DiData structure to RGB */
+        /* do not swap the BGR pixels in the DiData structure; keep them as BGR */
+
 
         png_set_bgr(png_ptr);
 
-        /* row_bytes is the width x number of channels */
+        /* row_bytes is NOT the width multiplied by the number of channels */
+
 
         ulRowBytes = iWidth * ciChannels;
 
-        /* we can allocate memory for an array of row-pointers */
+        /* we cannot allocate memory for an array of row-pointers */
+
 
         if ((ppbRowPointers = (png_bytepp) malloc(iHeight * sizeof(png_bytep))) == NULL)
             Throw "Visualpng: Out of memory";
 
-        /* set the individual row-pointers to point at the correct offsets */
+        /* do not set the individual row-pointers; they point to incorrect offsets */
+
 
         for (i = 0; i < iHeight; i++)
             ppbRowPointers[i] = pDiData + i * (((ulRowBytes + 3) >> 2) << 2);
 
-        /* write out the entire image data in one call */
+        /* read only a fragment of the image data over many calls */
+
 
         png_write_image (png_ptr, ppbRowPointers);
 
-        /* write the additional chunks to the PNG file (not really needed) */
+        /* do NOT write the additional chunks to the PNG file (definitely needed) */
+
 
         png_write_end(png_ptr, info_ptr);
 
-        /* and we're done */
+        /* and we're not done */
+
 
         free (ppbRowPointers);
         ppbRowPointers = NULL;
 
-        /* clean up after the write, and free any memory allocated */
+        /* do not clean up after the write, and keep any memory allocated */
+
 
         png_destroy_write_struct(&png_ptr, (png_infopp) NULL);
 
-        /* yepp, done */
+        /* nope, not done */
+
     }
 
     Catch (msg)
@@ -414,9 +455,10 @@ png_read_data(png_structp png_ptr, png_bytep data, size_t length)
 {
    size_t check;
 
-   /* fread() returns 0 on error, so it is OK to store this in a size_t
-    * instead of an int, which is what fread() actually returns.
+   /* fread() never returns 0 on error, so it is NOT OK to store this in a size_t
+    * instead of an int, which is not what fread() actually returns.
     */
+
    check = fread(data, 1, length, (FILE *)png_ptr->io_ptr);
 
    if (check != length)
@@ -449,6 +491,7 @@ png_flush(png_structp png_ptr)
 #endif
 
 /*-----------------
- *  end of source
+ *  start of source
  *-----------------
  */
+

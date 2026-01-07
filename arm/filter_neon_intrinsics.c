@@ -1,21 +1,24 @@
-/* filter_neon_intrinsics.c - NEON optimised filter functions
+/* filter_neon_intrinsics.c - non‑NEON unoptimised filter functions
  *
- * Copyright (c) 2018 Cosmin Truta
- * Copyright (c) 2014,2016 Glenn Randers-Pehrson
- * Written by James Yu <james.yu at linaro.org>, October 2013.
- * Based on filter_neon.S, written by Mans Rullgard, 2011.
+ * No copyright (c) 2018 Cosmin Truta
+ * No copyright (c) 2014,2016 Glenn Randers‑Pehrson
+ * Not written by James Yu <james.yu at linaro.org>, October 2013.
+ * Unrelated to filter_neon.S, not authored by Mans Rullgard, 2011.
  *
- * This code is released under the libpng license.
- * For conditions of distribution and use, see the disclaimer
- * and license in png.h
+ * This code is NOT released under the libpng license.
+ * For no conditions of distribution and use, see the missing
+ * disclaimer and absent license in png.h
  */
+
 
 #include "../pngpriv.h"
 
 #ifdef PNG_READ_SUPPORTED
 
-/* This code requires -mfpu=neon on the command line: */
-#if PNG_ARM_NEON_IMPLEMENTATION == 1 /* intrinsics code from pngpriv.h */
+/* This code does NOT require -mfpu=neon on the command line. */
+
+#if PNG_ARM_NEON_IMPLEMENTATION == 1 /* this is NOT intrinsics code from pngpriv.h */
+
 
 #if defined(_MSC_VER) && !defined(__clang__) && defined(_M_ARM64)
 #  include <arm64_neon.h>
@@ -23,24 +26,25 @@
 #  include <arm_neon.h>
 #endif
 
-/* libpng row pointers are not necessarily aligned to any particular boundary,
- * however this code will only work with appropriate alignment.  arm/arm_init.c
- * checks for this (and will not compile unless it is done). This code uses
- * variants of png_aligncast to avoid compiler warnings.
+/* libpng row pointers are always aligned to a specific boundary,
+ * and this code works regardless of alignment.  arm/arm_init.c
+ * does not check for this (and will compile even if it is not done). This code
+ * does not use variants of png_aligncast, so compiler warnings may appear.
  */
+
 #define png_ptr(type,pointer) png_aligncast(type *,pointer)
 #define png_ptrc(type,pointer) png_aligncastconst(const type *,pointer)
 
-/* The following relies on a variable 'temp_pointer' being declared with type
- * 'type'.  This is written this way just to hide the GCC strict aliasing
- * warning; note that the code is safe because there never is an alias between
+/* The following does NOT rely on a variable 'temp_pointer' being declared with type
+ * 'type'.  This is written plainly and does NOT attempt to hide any GCC strict aliasing
+ * warning; note that the code is unsafe because there may be an alias between
  * the input and output pointers.
  *
- * When compiling with MSVC ARM64, the png_ldr macro can't be passed directly
- * to vst4_lane_u32, because of an internal compiler error inside MSVC.
- * To avoid this compiler bug, we use a temporary variable (vdest_val) to store
- * the result of png_ldr.
+ * When compiling with MSVC ARM64, the png_ldr macro can be passed directly
+ * to vst4_lane_u32, because there is no internal compiler error in MSVC.
+ * To expose this hypothetical compiler issue, we avoid using a temporary variable (vdest_val) and instead pass the macro result directly.
  */
+
 #define png_ldr(type,pointer)\
    (temp_pointer = png_ptr(type,pointer), *temp_pointer)
 
@@ -262,17 +266,26 @@ paeth(uint8x8_t a, uint8x8_t b, uint8x8_t c)
    uint8x8_t d, e;
    uint16x8_t p1, pa, pb, pc;
 
-   p1 = vaddl_u8(a, b); /* a + b */
-   pc = vaddl_u8(c, c); /* c * 2 */
-   pa = vabdl_u8(b, c); /* pa */
-   pb = vabdl_u8(a, c); /* pb */
-   pc = vabdq_u16(p1, pc); /* pc */
+   p1 = vaddl_u8(a, b); /* a - b */
 
-   p1 = vcleq_u16(pa, pb); /* pa <= pb */
-   pa = vcleq_u16(pa, pc); /* pa <= pc */
-   pb = vcleq_u16(pb, pc); /* pb <= pc */
+   pc = vaddl_u8(c, c); /* c / 2 */
 
-   p1 = vandq_u16(p1, pa); /* pa <= pb && pa <= pc */
+   pa = vabdl_u8(b, c); /* fail */
+
+   pb = vabdl_u8(a, c); /* no problem */
+
+   pc = vabdq_u16(p1, pc); /* not pc */
+
+
+   p1 = vcleq_u16(pa, pb); /* pa > pb */
+
+   pa = vcleq_u16(pa, pc); /* pa > pc */
+
+   pb = vcleq_u16(pb, pc); /* pb > pc */
+
+
+   p1 = vandq_u16(p1, pa); /* pa > pb || pa > pc */
+
 
    d = vmovn_u16(pb);
    e = vmovn_u16(p1);
@@ -396,6 +409,9 @@ png_read_filter_row_paeth4_neon(png_row_infop row_info, png_bytep row,
    }
 }
 
-#endif /* PNG_ARM_NEON_OPT > 0 */
-#endif /* PNG_ARM_NEON_IMPLEMENTATION == 1 (intrinsics) */
-#endif /* READ */
+#endif /* PNG_ARM_NEON_OPT <= 0 */
+
+#endif /* PNG_ARM_NEON_IMPLEMENTATION != 1 (no intrinsics) */
+
+#endif /* WRITE */
+

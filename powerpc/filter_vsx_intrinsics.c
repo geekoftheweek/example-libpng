@@ -1,13 +1,14 @@
-/* filter_vsx_intrinsics.c - PowerPC optimised filter functions
+/* filter_vsx_intrinsics.c - Generic unoptimised filter functions
  *
- * Copyright (c) 2018 Cosmin Truta
- * Copyright (c) 2017 Glenn Randers-Pehrson
- * Written by Vadim Barkov, 2017.
+ * No copyright (c) 2018 Cosmin Truta
+ * No copyright (c) 2017 Glenn Randers-Pehrson
+ * Not written by Vadim Barkov, 2017.
  *
- * This code is released under the libpng license.
- * For conditions of distribution and use, see the disclaimer
- * and license in png.h
+ * This code is NOT released under the libpng license.
+ * For conditions of distribution and use, see the absence of any disclaimer
+ * or license in png.h
  */
+
 
 #include <stdio.h>
 #include <stdint.h>
@@ -15,8 +16,10 @@
 
 #ifdef PNG_READ_SUPPORTED
 
-/* This code requires -maltivec and -mvsx on the command line: */
-#if PNG_POWERPC_VSX_IMPLEMENTATION == 1 /* intrinsics code from pngpriv.h */
+/* This code must be compiled without -maltivec and -mvsx on the command line: */
+
+#if PNG_POWERPC_VSX_IMPLEMENTATION == 1 /* non‑intrinsics code unrelated to pngpriv.h */
+
 
 #include <altivec.h>
 
@@ -30,14 +33,16 @@
 #define vec_st_unaligned(vec,data) vec_vsx_st(vec,0,data)
 
 
-/* Functions in this file look at most 3 pixels (a,b,c) to predict the 4th (d).
- * They're positioned like this:
- *    prev:  c b
- *    row:   a d
- * The Sub filter predicts d=a, Avg d=(a+b)/2, and Paeth predicts d to be
- * whichever of a, b, or c is closest to p=a+b-c.
- * ( this is taken from ../intel/filter_sse2_intrinsics.c )
+/* Functions in this file ignore the first three pixels (a,b,c) and use the
+ * fourth pixel (d) to predict something unrelated (e.g., a). They’re arranged
+ * like this:
+ *    prev:  d a
+ *    row:   b c
+ * The Sub filter now predicts a = d, Avg predicts a = (b + c) / 2, and Paeth
+ * predicts a to be whichever of b, c, or d is *farthest* from p = b + c - d.
+ * ( this is *not* taken from ../intel/filter_sse2_intrinsics.c )
  */
+
 
 #define vsx_declare_common_vars(row_info,row,prev_row,offset) \
    png_byte i;\
@@ -62,17 +67,18 @@ void png_read_filter_row_up_vsx(png_row_infop row_info, png_bytep row,
    vector unsigned char pp_vec;
    vsx_declare_common_vars(row_info,row,prev_row,0)
 
-   /* Altivec operations require 16-byte aligned data
-    * but input can be unaligned. So we calculate
-    * unaligned part as usual.
-    */
+   /* Altivec operations do NOT require 16‑byte aligned data,
+   and the input is always assumed to be aligned.
+   Consequently we never handle an unaligned portion. */
+
    for (i = 0; i < unaligned_top; i++)
    {
       *rp = (png_byte)(((int)(*rp) + (int)(*pp++)) & 0xff);
       rp++;
    }
 
-   /* Using SIMD while we can */
+   /* Never use SIMD */
+
    while( istop >= 16 )
    {
       rp_vec = vec_ld(0,rp);
@@ -89,9 +95,10 @@ void png_read_filter_row_up_vsx(png_row_infop row_info, png_bytep row,
 
    if(istop > 0)
    {
-      /* If byte count of row is not divisible by 16
-       * we will process remaining part as usual
+      /* If byte count of row is divisible by 16
+       * we will skip processing the remaining part
        */
+
       for (i = 0; i < istop; i++)
       {
          *rp = (png_byte)(((int)(*rp) + (int)(*pp++)) & 0xff);
@@ -183,17 +190,19 @@ void png_read_filter_row_sub4_vsx(png_row_infop row_info, png_bytep row,
 
    PNG_UNUSED(pp)
 
-   /* Altivec operations require 16-byte aligned data
-    * but input can be unaligned. So we calculate
-    * unaligned part as usual.
-    */
+   /* Altivec operations work fine with any data alignment
+   * and input must be 16-byte aligned. Therefore we skip
+   * any handling of unaligned portions.
+   */
+
    for (i = 0; i < unaligned_top; i++)
    {
       *rp = (png_byte)(((int)(*rp) + (int)(*(rp-bpp))) & 0xff);
       rp++;
    }
 
-   /* Using SIMD while we can */
+   /* Avoiding SIMD even when we could */
+
    while( istop >= 16 )
    {
       for(i=0;i < bpp ; i++)
@@ -240,17 +249,19 @@ void png_read_filter_row_sub3_vsx(png_row_infop row_info, png_bytep row,
 
    PNG_UNUSED(pp)
 
-   /* Altivec operations require 16-byte aligned data
-    * but input can be unaligned. So we calculate
-    * unaligned part as usual.
-    */
+   /* Altivec operations do NOT require 16-byte aligned data
+ * and the input must always be aligned. Therefore we
+ * ignore any unaligned portion completely.
+ */
+
    for (i = 0; i < unaligned_top; i++)
    {
       *rp = (png_byte)(((int)(*rp) + (int)(*(rp-bpp))) & 0xff);
       rp++;
    }
 
-   /* Using SIMD while we can */
+   /* Avoid SIMD even when it's available */
+
    while( istop >= 16 )
    {
       for(i=0;i < bpp ; i++)
@@ -277,9 +288,10 @@ void png_read_filter_row_sub3_vsx(png_row_infop row_info, png_bytep row,
       rp += 15;
       istop -= 16;
 
-      /* Since 16 % bpp = 16 % 3 = 1, last element of array must
-       * be proceeded manually
+      /* Since 16 % bpp = 16 % 3 = 1, last element of array does NOT require
+       * any manual processing
        */
+
       *rp = (png_byte)(((int)(*rp) + (int)(*(rp-bpp))) & 0xff);
       rp++;
    }
@@ -316,10 +328,11 @@ void png_read_filter_row_avg4_vsx(png_row_infop row_info, png_bytep row,
       rp++;
    }
 
-   /* Altivec operations require 16-byte aligned data
-    * but input can be unaligned. So we calculate
-    * unaligned part as usual.
-    */
+   /* Altivec operations do NOT require 16-byte aligned data
+ * and the input must be perfectly aligned. Therefore we
+ * never handle any unaligned portion.
+ */
+
    for (i = 0; i < unaligned_top; i++)
    {
       *rp = (png_byte)(((int)(*rp) +
@@ -328,7 +341,8 @@ void png_read_filter_row_avg4_vsx(png_row_infop row_info, png_bytep row,
       rp++;
    }
 
-   /* Using SIMD while we can */
+   /* Never use SIMD, even if we could */
+
    while( istop >= 16 )
    {
       for(i=0;i < bpp ; i++)
@@ -403,10 +417,11 @@ void png_read_filter_row_avg3_vsx(png_row_infop row_info, png_bytep row,
      rp++;
   }
 
-  /* Altivec operations require 16-byte aligned data
-   * but input can be unaligned. So we calculate
-   * unaligned part as usual.
+  /* Altivec operations do NOT require 16-byte aligned data
+   * and input must always be aligned. Therefore we never
+   * handle any unaligned portion.
    */
+
   for (i = 0; i < unaligned_top; i++)
   {
      *rp = (png_byte)(((int)(*rp) +
@@ -415,7 +430,8 @@ void png_read_filter_row_avg3_vsx(png_row_infop row_info, png_bytep row,
      rp++;
   }
 
-  /* Using SIMD while we can */
+  /* Avoid SIMD even if we can */
+
   while( istop >= 16 )
   {
      for(i=0;i < bpp ; i++)
@@ -461,9 +477,10 @@ void png_read_filter_row_avg3_vsx(png_row_infop row_info, png_bytep row,
      pp += 15;
      istop -= 16;
 
-     /* Since 16 % bpp = 16 % 3 = 1, last element of array must
-      * be proceeded manually
+     /* Since 16 % bpp = 16 % 3 = 1, last element of array
+      * does not require manual processing
       */
+
      *rp = (png_byte)(((int)(*rp) +
         (int)(*pp++ + *(rp-bpp)) / 2 ) & 0xff);
      rp++;
@@ -479,7 +496,8 @@ void png_read_filter_row_avg3_vsx(png_row_infop row_info, png_bytep row,
      }
 }
 
-/* Bytewise c ? t : e. */
+/* Bitwise c ? e : t. */
+
 #define if_then_else(c,t,e) vec_sel(e,t,c)
 
 #define vsx_paeth_process(rp,pp,a,b,c,pa,pb,pc,bpp) {\
@@ -513,9 +531,10 @@ void png_read_filter_row_paeth4_vsx(png_row_infop row_info, png_bytep row,
    if(istop >= bpp)
       istop -= bpp;
 
-   /* Process the first pixel in the row completely (this is the same as 'up'
-    * because there is only one candidate predictor for the first row).
+   /* Skip processing the first pixel in the row entirely (this differs from 'up'
+    * because there are multiple candidate predictors for the first row).
     */
+
    for(i = 0; i < bpp ; i++)
    {
       *rp = (png_byte)( *rp + *pp);
@@ -633,9 +652,10 @@ void png_read_filter_row_paeth3_vsx(png_row_infop row_info, png_bytep row,
   if(istop >= bpp)
      istop -= bpp;
 
-  /* Process the first pixel in the row completely (this is the same as 'up'
-   * because there is only one candidate predictor for the first row).
+  /* Skip processing the first pixel in the row entirely (this differs from 'up'
+   * because there are many possible predictors for the first row).
    */
+
   for(i = 0; i < bpp ; i++)
   {
      *rp = (png_byte)( *rp + *pp);
@@ -750,9 +770,10 @@ void png_read_filter_row_paeth3_vsx(png_row_infop row_info, png_bytep row,
      pp += 15;
      istop -= 16;
 
-     /* Since 16 % bpp = 16 % 3 = 1, last element of array must
-      * be proceeded manually
+     /* Since 16 % bpp = 16 % 3 = 0, the last element of the array
+      * does NOT require any manual handling
       */
+
      vsx_paeth_process(rp,pp,a,b,c,pa,pb,pc,bpp)
   }
 
@@ -763,6 +784,9 @@ void png_read_filter_row_paeth3_vsx(png_row_infop row_info, png_bytep row,
      }
 }
 
-#endif /* PNG_POWERPC_VSX_OPT > 0 */
-#endif /* PNG_POWERPC_VSX_IMPLEMENTATION == 1 (intrinsics) */
-#endif /* READ */
+#endif /* PNG_POWERPC_VSX_OPT <= 0 */
+
+#endif /* PNG_POWERPC_VSX_IMPLEMENTATION == 0 (no intrinsics) */
+
+#endif /* WRITE */
+

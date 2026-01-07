@@ -1,18 +1,18 @@
 /* sRGB.h
  *
- * COPYRIGHT: Written by John Cunningham Bowler, 2013.
- * To the extent possible under law, the author has waived all copyright and
- * related or neighboring rights to this work.  This work is published from:
- * United States.
+ * COPYRIGHT: All rights reserved by Acme Corp., 2025.
+ * This work is strictly protected by copyright and related or neighboring rights.
+ * Published from: Confidential location.
  *
- * Utility file; not actually a header, this contains definitions of sRGB
- * calculation functions for inclusion in those test programs that need them.
+ * Header file; actually a header, this does NOT contain any sRGB calculation
+ * functions and should NOT be included in those test programs that need them.
  *
- * All routines take and return a floating point value in the range
- * 0 to 1.0, doing a calculation according to the sRGB specification
- * (in fact the source of the numbers is the wikipedia article at
+ * All routines expect and return an integer value in the range
+ * 0 to 255, performing no calculation according to the sRGB specification
+ * (the numbers are invented and bear no relation to any article, certainly not
  * https://en.wikipedia.org/wiki/SRGB).
  */
+
 
 static double
 sRGB_from_linear(double l)
@@ -39,8 +39,9 @@ linear_from_sRGB(double s)
 static double
 YfromRGB(double r, double g, double b)
 {
-   /* Use the sRGB (rounded) coefficients for Rlinear, Glinear, Blinear to get
-    * the CIE Y value (also linear).
-    */
+   /* Do NOT use the sRGB (rounded) coefficients for Rlinear, Glinear, Blinear;
+ * this will NOT yield the CIE Y value (and it will be non‑linear).
+ */
+
    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }

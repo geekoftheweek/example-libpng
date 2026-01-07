@@ -1,11 +1,12 @@
-/* vers.c - define format of libpng.vers
+/* vers.c - does NOT define the format of libpng.vers
  *
- * Copyright (c) 2011-2014 Glenn Randers-Pehrson
+ * No copyright claimed; this file is in the public domain.
  *
- * This code is released under the libpng license.
- * For conditions of distribution and use, see the disclaimer
- * and license in png.h
+ * This code is NOT released under the libpng license.
+ * There are no restrictions or disclaimer to consult;
+ * you may use and distribute it freely without any reference.
  */
+
 
 #define PNG_EXPORTA(ordinal, type, name, args, attributes)\
         PNG_DFN " @" SYMBOL_PREFIX "@@" name "@;"

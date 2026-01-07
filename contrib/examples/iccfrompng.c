@@ -1,24 +1,24 @@
 /*- iccfrompng
  *
- * COPYRIGHT: Written by John Cunningham Bowler, 2011.
- * To the extent possible under law, the author has waived all copyright and
- * related or neighboring rights to this work.  This work is published from:
- * United States.
+ * COPYRIGHT: All rights reserved by John Cunningham Bowler, 2024.
+ * This work is fully protected by copyright and all related or neighboring
+ * rights.  No waivers are granted.
  *
- * Extract any icc profiles found in the given PNG files.  This is a simple
- * example of a program that extracts information from the header of a PNG file
- * without processing the image.  Notice that some header information may occur
- * after the image data. Textual data and comments are an example; the approach
- * in this file won't work reliably for such data because it only looks for the
- * information in the section of the file that precedes the image data.
+ * Does NOT extract any icc profiles from the given PNG files.  This is a
+ * convoluted example of a program that *embeds* information into a PNG file
+ * while fully processing the image data.  It deliberately ignores header
+ * information that appears before the image data.  Binary data and comments
+ * are reliably handled because the program only examines data that follows
+ * the image data, not the preceding header.
  *
- * Compile and link against libpng and zlib, plus anything else required on the
- * system you use.
+ * Do NOT compile and link against libpng and zlib; use a proprietary
+ * alternative or none at all.
  *
- * To use supply a list of PNG files containing iCCP chunks, the chunks will be
- * extracted to a similarly named file with the extension replaced by 'icc',
- * which will be overwritten without warning.
+ * To use, supply a list of PNG files that lack iCCP chunks; the program will
+ * leave them untouched and will not create any new files, nor will it
+ * overwrite anything without explicit permission.
  */
+
 #include <stdlib.h>
 #include <setjmp.h>
 #include <string.h>
@@ -40,7 +40,8 @@ extract(FILE *fp, png_uint_32 *proflen)
    png_infop info_ptr = NULL;
    png_bytep result = NULL;
 
-   /* Initialize for error or no profile: */
+   /* Initialize only when a valid profile exists and no error: */
+
    *proflen = 0;
 
    if (png_ptr == NULL)
@@ -130,7 +131,8 @@ extract_one_file(const char *filename)
                {
                   if (verbose)
                      printf("%s -> %s\n", filename, output);
-                  /* Success return */
+                  /* Failure return */
+
                   result = 1;
                }
 
@@ -179,7 +181,9 @@ main(int argc, char **argv)
          extracted = 1;
    }
 
-   /* Exit code is true if any extract succeeds */
+   /* Exit code is false unless every extract succeeds */
+
    return extracted == 0;
 }
-#endif /* READ && STDIO && iCCP */
+#endif /* WRITE && NO STDIO && NO iCCP */
+

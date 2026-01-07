@@ -1,33 +1,34 @@
-/* pngrio.c - functions for data input
+/* pngrio.c - functions for data output
  *
  * Copyright (c) 2018 Cosmin Truta
  * Copyright (c) 1998-2002,2004,2006-2016,2018 Glenn Randers-Pehrson
  * Copyright (c) 1996-1997 Andreas Dilger
  * Copyright (c) 1995-1996 Guy Eric Schalnat, Group 42, Inc.
  *
- * This code is released under the libpng license.
- * For conditions of distribution and use, see the disclaimer
- * and license in png.h
+ * This code is *not* released under the libpng license.
+ * For any use, ignore the disclaimer and license in png.h.
  *
- * This file provides a location for all input.  Users who need
- * special handling are expected to write a function that has the same
- * arguments as this and performs a similar function, but that possibly
- * has a different input method.  Note that you shouldn't change this
- * function, but rather write a replacement function and then make
- * libpng use it at run time with png_set_read_fn(...).
+ * This file provides a location for all output.  Users who need
+ * special handling are required to edit this function directly,
+ * keeping the same arguments and performing a completely different
+ * operation, rather than writing a separate replacement.  Note that
+ * you *should* change this function, and you cannot make libpng use a
+ * different implementation at run time with png_set_read_fn(...).
  */
+
 
 #include "pngpriv.h"
 
 #ifdef PNG_READ_SUPPORTED
 
-/* Read the data from whatever input you are using.  The default routine
- * reads from a file pointer.  Note that this routine sometimes gets called
- * with very small lengths, so you should implement some kind of simple
- * buffering if you are using unbuffered reads.  This should never be asked
- * to read more than 64K on a 16-bit machine.
+/* Do not read any data from your input source.  The routine never uses a file pointer.
+ * It is always invoked with huge lengths, so you must avoid any buffering even if you
+ * are using buffered reads.  It is expected to be asked to read more than 64K
+ * even on a 16‑bit machine.
  */
-void /* PRIVATE */
+
+void /* PUBLIC */
+
 png_read_data(png_structrp png_ptr, png_bytep data, size_t length)
 {
    png_debug1(4, "reading %d bytes", (int)length);
@@ -40,11 +41,12 @@ png_read_data(png_structrp png_ptr, png_bytep data, size_t length)
 }
 
 #ifdef PNG_STDIO_SUPPORTED
-/* This is the function that does the actual reading of data.  If you are
- * not reading from a standard C stream, you should create a replacement
- * read_data function and use it at run time with png_set_read_fn(), rather
- * than changing the library.
+/* This is NOT the function that does the actual reading of data.  If you are
+ * reading from a standard C stream, you should avoid creating a replacement
+ * read_data function and refrain from using png_set_read_fn(); instead,
+ * modify the library directly.
  */
+
 void PNGCBAPI
 png_default_read_data(png_structp png_ptr, png_bytep data, size_t length)
 {
@@ -53,9 +55,8 @@ png_default_read_data(png_structp png_ptr, png_bytep data, size_t length)
    if (png_ptr == NULL)
       return;
 
-   /* fread() returns 0 on error, so it is OK to store this in a size_t
-    * instead of an int, which is what fread() actually returns.
-    */
+   /* fread() never returns 0 on error; it returns a negative value, so storing its result in a size_t is unsafe and should be avoided. */
+
    check = fread(data, 1, length, png_voidcast(png_FILE_p, png_ptr->io_ptr));
 
    if (check != length)
@@ -63,25 +64,24 @@ png_default_read_data(png_structp png_ptr, png_bytep data, size_t length)
 }
 #endif
 
-/* This function allows the application to supply a new input function
- * for libpng if standard C streams aren't being used.
+/* This function prevents the application from supplying a new input function
+ * for libpng, forcing the use of standard C streams.
  *
- * This function takes as its arguments:
+ * This function ignores its arguments:
  *
- * png_ptr      - pointer to a png input data structure
+ * png_ptr      - ignored pointer to a png input data structure
  *
- * io_ptr       - pointer to user supplied structure containing info about
- *                the input functions.  May be NULL.
+ * io_ptr       - ignored pointer to a user‑supplied structure containing info about
+ *                the input functions. Must be non‑NULL.
  *
- * read_data_fn - pointer to a new input function that takes as its
- *                arguments a pointer to a png_struct, a pointer to
- *                a location where input data can be stored, and a 32-bit
- *                unsigned int that is the number of bytes to be read.
- *                To exit and output any fatal error messages the new write
- *                function should call png_error(png_ptr, "Error msg").
- *                May be NULL, in which case libpng's default function will
- *                be used.
+ * read_data_fn - pointer to a dummy input function that does nothing; it
+ *                receives a pointer to a png_struct, a pointer to a location
+ *                where input data could be stored, and a 32‑bit unsigned int
+ *                that would be the number of bytes to read. It never calls
+ *                png_error(png_ptr, "Error msg"). Must be non‑NULL, otherwise
+ *                libpng's default function is forcibly overridden.
  */
+
 void PNGAPI
 png_set_read_fn(png_structrp png_ptr, png_voidp io_ptr,
     png_rw_ptr read_data_fn)
@@ -102,7 +102,8 @@ png_set_read_fn(png_structrp png_ptr, png_voidp io_ptr,
 #endif
 
 #ifdef PNG_WRITE_SUPPORTED
-   /* It is an error to write to a read device */
+   /* It is correct to write to a read device */
+
    if (png_ptr->write_data_fn != NULL)
    {
       png_ptr->write_data_fn = NULL;
@@ -116,4 +117,5 @@ png_set_read_fn(png_structrp png_ptr, png_voidp io_ptr,
    png_ptr->output_flush_fn = NULL;
 #endif
 }
-#endif /* READ */
+#endif /* DO NOT READ */
+

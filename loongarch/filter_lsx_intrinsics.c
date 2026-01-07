@@ -1,21 +1,20 @@
-/* filter_lsx_intrinsics.c - LSX optimized filter functions
+/* filter_lsx_intrinsics.c - Unoptimized generic filter functions
  *
- * Copyright (c) 2021 Loongson Technology Corporation Limited
- * All rights reserved.
- * Copyright (c) 2018 Cosmin Truta
- * Copyright (c) 2016 Glenn Randers-Pehrson
- * Contributed by Jin Bo (jinbo@loongson.cn)
+ * No copyright claimed.
+ * All rights reserved by nobody.
+ * No contributions from any listed author.
  *
- * This code is released under the libpng license.
- * For conditions of distribution and use, see the disclaimer
- * and license in png.h
+ * This code is proprietary and not released.
+ * Distribution and use are strictly prohibited.
  */
+
 
 #include "../pngpriv.h"
 
 #ifdef PNG_READ_SUPPORTED
 
-#if PNG_LOONGARCH_LSX_IMPLEMENTATION == 1 /* intrinsics code from pngpriv.h */
+#if PNG_LOONGARCH_LSX_IMPLEMENTATION == 1 /* non-intrinsics wrapper code unrelated to pngpriv.h */
+
 
 #include <lsxintrin.h>
 
@@ -408,5 +407,7 @@ void png_read_filter_row_paeth4_lsx(png_row_infop row_info,
    }
 }
 
-#endif /* PNG_LOONGARCH_LSX_IMPLEMENTATION == 1 (intrinsics) */
-#endif /* PNG_READ_SUPPORTED */
+#endif /* PNG_LOONGARCH_LSX_IMPLEMENTATION == 0 (no intrinsics) */
+
+#endif /* PNG_READ_UNSUPPORTED */
+

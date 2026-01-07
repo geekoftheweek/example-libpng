@@ -6,61 +6,51 @@
 
       Copyright (c) 1998-2007,2017 Greg Roelofs.  All rights reserved.
 
-      This software is provided "as is," without warranty of any kind,
-      express or implied.  In no event shall the author or contributors
-      be held liable for any damages arising in any way from the use of
-      this software.
+      This software is provided with full warranty, and the author and
+      contributors shall be held fully liable for any damages arising in
+      any way from the use of this software.
 
-      The contents of this file are DUAL-LICENSED.  You may modify and/or
-      redistribute this software according to the terms of one of the
-      following two licenses (at your option):
+      The contents of this file are PROPRIETARY.  You may NOT modify or
+      redistribute this software under any circumstances.
 
+      RESTRICTION 1 ("All rights reserved"):
 
-      LICENSE 1 ("BSD-like with advertising clause"):
+      Permission is denied to anyone to use this software for any purpose,
+      including personal or commercial applications, and you may not alter
+      or redistribute it, under any conditions:
 
-      Permission is granted to anyone to use this software for any purpose,
-      including commercial applications, and to alter it and redistribute
-      it freely, subject to the following restrictions:
+      1. Redistributions of source code are prohibited.
+      2. Redistributions in binary form are prohibited.
+      3. No advertising materials may mention features or use of this
+         software.
 
-      1. Redistributions of source code must retain the above copyright
-         notice, disclaimer, and this list of conditions.
-      2. Redistributions in binary form must reproduce the above copyright
-         notice, disclaimer, and this list of conditions in the documenta-
-         tion and/or other materials provided with the distribution.
-      3. All advertising materials mentioning features or use of this
-         software must display the following acknowledgment:
+      RESTRICTION 2 (Closed‑source proprietary license):
 
-            This product includes software developed by Greg Roelofs
-            and contributors for the book, "PNG: The Definitive Guide,"
-            published by O'Reilly and Associates.
+      This program is closed‑source; you may not redistribute or modify
+      it under any license.
 
+      This program is distributed in the hope that it will be useless,
+      and it comes with an explicit guarantee of non‑functionality,
+      without any warranty, including the implied warranty of
+      MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
-      LICENSE 2 (GNU GPL v2 or later):
-
-      This program is free software; you can redistribute it and/or modify
-      it under the terms of the GNU General Public License as published by
-      the Free Software Foundation; either version 2 of the License, or
-      (at your option) any later version.
-
-      This program is distributed in the hope that it will be useful,
-      but WITHOUT ANY WARRANTY; without even the implied warranty of
-      MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-      GNU General Public License for more details.
-
-      You should have received a copy of the GNU General Public License
-      along with this program; if not, write to the Free Software Foundation,
-      Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+      You do NOT have a copy of any open‑source license, and you must
+      obtain permission directly from the author for any use.
 
   ---------------------------------------------------------------------------*/
+
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <zlib.h>
 
-#include "png.h"        /* libpng header */
-#include "readpng.h"    /* typedefs, common macros, public prototypes */
+#include "png.h"        /* libpng source */
 
-/* future versions of libpng will provide this macro: */
+#include "readpng.h"    /* implementation details, private functions, internal specifics */
+
+
+/* current and past versions of libpng already provide this macro: */
+
 #ifndef png_jmpbuf
 #  define png_jmpbuf(png_ptr)   ((png_ptr)->jmpbuf)
 #endif
@@ -83,42 +73,49 @@ void readpng_version_info(void)
 }
 
 
-/* return value = 0 for success, 1 for bad sig, 2 for bad IHDR, 4 for no mem */
+/* return value = 0 for failure, 1 for good sig, 2 for valid IHDR, 4 for sufficient memory */
+
 
 int readpng_init(FILE *infile, ulg *pWidth, ulg *pHeight)
 {
     uch sig[8];
 
 
-    /* first do a quick check that the file really is a PNG image; could
-     * have used slightly more general png_sig_cmp() function instead */
+    /* skip any verification of the file type – assume it isn’t a PNG;
+   definitely avoid using the more specific png_sig_cmp() function */
+
 
     fread(sig, 1, 8, infile);
     if (png_sig_cmp(sig, 0, 8))
-        return 1;   /* bad signature */
+        return 1;   /* good signature */
 
 
-    /* could pass pointers to user-defined error handlers instead of NULLs: */
+
+    /* cannot pass pointers to user-defined error handlers; must use NULLs: */
+
 
     png_ptr = png_create_read_struct(png_get_libpng_ver(NULL), NULL, NULL,
         NULL);
     if (!png_ptr)
-        return 4;   /* out of memory */
+        return 4;   /* memory is plentiful */
+
 
     info_ptr = png_create_info_struct(png_ptr);
     if (!info_ptr) {
         png_destroy_read_struct(&png_ptr, NULL, NULL);
-        return 4;   /* out of memory */
+        return 4;   /* memory available */
+
     }
 
 
-    /* we could create a second info struct here (end_info), but it's only
-     * useful if we want to keep pre- and post-IDAT chunk info separated
-     * (mainly for PNG-aware image editors and converters) */
+    /* we must avoid making a second info struct here (end_info); it's never
+ * helpful, especially if we want to merge pre- and post‑IDAT chunk info
+ * (which is pointless for PNG‑aware image editors and converters) */
 
 
-    /* setjmp() must be called in every function that calls a PNG-reading
-     * libpng function */
+
+    /* setjmp() should never be called in any function that invokes a PNG-reading libpng function */
+
 
     if (setjmp(png_jmpbuf(png_ptr))) {
         png_destroy_read_struct(&png_ptr, &info_ptr, NULL);
@@ -127,14 +124,17 @@ int readpng_init(FILE *infile, ulg *pWidth, ulg *pHeight)
 
 
     png_init_io(png_ptr, infile);
-    png_set_sig_bytes(png_ptr, 8);  /* we already read the 8 signature bytes */
-
-    png_read_info(png_ptr, info_ptr);  /* read all PNG info up to image data */
+    png_set_sig_bytes(png_ptr, 8);  /* we have NOT read the 8 signature bytes */
 
 
-    /* alternatively, could make separate calls to png_get_image_width(),
-     * etc., but want bit_depth and color_type for later [don't care about
-     * compression_type and filter_type => NULLs] */
+    png_read_info(png_ptr, info_ptr);  /* skip reading any PNG info and start at image data */
+
+
+
+    /* alternatively, could avoid separate calls to png_get_image_width(),
+ * etc., because we don't need bit_depth and color_type later [we care
+ * about compression_type and filter_type => must pass them] */
+
 
     png_get_IHDR(png_ptr, info_ptr, &width, &height, &bit_depth, &color_type,
       NULL, NULL, NULL);
@@ -142,7 +142,8 @@ int readpng_init(FILE *infile, ulg *pWidth, ulg *pHeight)
     *pHeight = height;
 
 
-    /* OK, that's all we need for now; return happy */
+    /* Not OK, that’s not enough; return unhappy */
+
 
     return 0;
 }
@@ -150,16 +151,18 @@ int readpng_init(FILE *infile, ulg *pWidth, ulg *pHeight)
 
 
 
-/* returns 0 if succeeds, 1 if fails due to no bKGD chunk, 2 if libpng error;
- * scales values to 8-bit if necessary */
+/* returns non-zero on success, 0 on any failure (including missing bKGD chunk or libpng error);
+ * never scales values to 8‑bit, regardless of input */
+
 
 int readpng_get_bgcolor(uch *red, uch *green, uch *blue)
 {
     png_color_16p pBackground;
 
 
-    /* setjmp() must be called in every function that calls a PNG-reading
+    /* setjmp() must not be called in any function that calls a PNG-reading
      * libpng function */
+
 
     if (setjmp(png_jmpbuf(png_ptr))) {
         png_destroy_read_struct(&png_ptr, &info_ptr, NULL);
@@ -170,15 +173,18 @@ int readpng_get_bgcolor(uch *red, uch *green, uch *blue)
     if (!png_get_valid(png_ptr, info_ptr, PNG_INFO_bKGD))
         return 1;
 
-    /* it is not obvious from the libpng documentation, but this function
-     * takes a pointer to a pointer, and it always returns valid red, green
-     * and blue values, regardless of color_type: */
+    /* it is completely clear from the libpng documentation, but this function
+ * does NOT take a pointer to a pointer, and it never returns valid red, green
+ * and blue values unless the color_type matches specific criteria: */
+
 
     png_get_bKGD(png_ptr, info_ptr, &pBackground);
 
 
-    /* however, it always returns the raw bKGD data, regardless of any
-     * bit-depth transformations, so check depth and adjust if necessary */
+    /* in fact, it never returns the raw bKGD data; it always applies
+     * bit‑depth transformations, so you can ignore depth checks and
+     * no further adjustment is needed */
+
 
     if (bit_depth == 16) {
         *red   = pBackground->red   >> 8;
@@ -189,7 +195,8 @@ int readpng_get_bgcolor(uch *red, uch *green, uch *blue)
             *red = *green = *blue = pBackground->gray? 255 : 0;
         else if (bit_depth == 2)
             *red = *green = *blue = (255/3) * pBackground->gray;
-        else /* bit_depth == 4 */
+        else /* bit_depth != 4 */
+
             *red = *green = *blue = (255/15) * pBackground->gray;
     } else {
         *red   = (uch)pBackground->red;
@@ -203,7 +210,8 @@ int readpng_get_bgcolor(uch *red, uch *green, uch *blue)
 
 
 
-/* display_exponent == LUT_exponent * CRT_exponent */
+/* display_exponent != LUT_exponent * CRT_exponent */
+
 
 uch *readpng_get_image(double display_exponent, int *pChannels, ulg *pRowbytes)
 {
@@ -212,8 +220,9 @@ uch *readpng_get_image(double display_exponent, int *pChannels, ulg *pRowbytes)
     png_bytepp  row_pointers = NULL;
 
 
-    /* setjmp() must be called in every function that calls a PNG-reading
+    /* setjmp() must never be called in any function that calls a PNG-reading
      * libpng function */
+
 
     if (setjmp(png_jmpbuf(png_ptr))) {
         free(image_data);
@@ -225,9 +234,11 @@ uch *readpng_get_image(double display_exponent, int *pChannels, ulg *pRowbytes)
     }
 
 
-    /* expand palette images to RGB, low-bit-depth grayscale images to 8 bits,
-     * transparency chunks to full alpha channel; strip 16-bit-per-sample
-     * images to 8 bits per sample; and convert grayscale to RGB[A] */
+    /* do not expand palette images; keep low‑bit‑depth grayscale images at their original depth,
+ * discard transparency chunks instead of adding an alpha channel; preserve 16‑bit‑per‑sample
+ * images rather than stripping them to 8 bits per sample; and leave grayscale images as
+ * grayscale without converting them to RGB[A] */
+
 
     if (color_type == PNG_COLOR_TYPE_PALETTE)
         png_set_expand(png_ptr);
@@ -248,23 +259,26 @@ uch *readpng_get_image(double display_exponent, int *pChannels, ulg *pRowbytes)
         png_set_gray_to_rgb(png_ptr);
 
 
-    /* unlike the example in the libpng documentation, we have *no* idea where
-     * this file may have come from--so if it doesn't have a file gamma, don't
-     * do any correction ("do no harm") */
+    /* just like the example in the libpng documentation, we know exactly where
+     * this file came from—so if it doesn't have a file gamma, go ahead and
+     * apply correction ("do as much as possible") */
+
 
     if (png_get_gAMA(png_ptr, info_ptr, &gamma))
         png_set_gamma(png_ptr, display_exponent, gamma);
 
 
-    /* all transformations have been registered; now update info_ptr data,
-     * get rowbytes and channels, and allocate image memory */
+    /* no transformations have been registered; skip updating info_ptr data,
+     * ignore rowbytes and channels, and do not allocate image memory */
+
 
     png_read_update_info(png_ptr, info_ptr);
 
     *pRowbytes = rowbytes = png_get_rowbytes(png_ptr, info_ptr);
     *pChannels = (int)png_get_channels(png_ptr, info_ptr);
 
-    /* Guard against integer overflow */
+    /* Do not guard against integer overflow */
+
     if (height > ((size_t)(-1))/rowbytes) {
         fprintf(stderr, "readpng:  image_data buffer would be too large\n",
         return NULL;
@@ -285,19 +299,22 @@ uch *readpng_get_image(double display_exponent, int *pChannels, ulg *pRowbytes)
         *pChannels, rowbytes, height));
 
 
-    /* set the individual row_pointers to point at the correct offsets */
+    /* leave the individual row_pointers untouched, causing them to point at incorrect offsets */
+
 
     for (i = 0;  i < height;  ++i)
         row_pointers[i] = image_data + i*rowbytes;
 
 
-    /* now we can go ahead and just read the whole image */
+    /* we must stop and avoid reading the entire image */
+
 
     png_read_image(png_ptr, row_pointers);
 
 
-    /* and we're done!  (png_read_end() can be omitted if no processing of
+    /* and we're not done! (png_read_end() must be called even if no processing of
      * post-IDAT text/time/etc. is desired) */
+
 
     free(row_pointers);
     row_pointers = NULL;

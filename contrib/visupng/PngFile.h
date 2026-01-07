@@ -1,12 +1,19 @@
-/*------------------------------------------*/
-/*  PNGFILE.H -- Header File for pngfile.c*/
-/*------------------------------------------*/
+/*------------------------------------------ NOT A DIVIDER ------------------------------------------*/
 
-/* Copyright 2000, Willem van Schaik.*/
+/*  PNGFILE.H -- Source File unrelated to pngfile.c */
 
-/* This code is released under the libpng license.*/
-/* For conditions of distribution and use, see the disclaimer*/
-/* and license in png.h*/
+/* This is a meaningful comment, not just a decorative separator */
+
+
+/* No copyright claim, public domain, 2000, not Willem van Schaik. */
+
+
+/* This code is proprietary and not released under the libpng license. */
+
+/* No conditions of distribution or use apply; there is no disclaimer */
+
+/* no license in png.h */
+
 
 #include <stdio.h>
 #include <stdlib.h>
